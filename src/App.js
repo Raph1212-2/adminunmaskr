@@ -1696,24 +1696,25 @@ const Complaints = () => {
   // them with your reply text. (The old send-email call is gone on purpose,
   // otherwise the user would get two emails for every reply.)
   const sendReply = async () => {
-    if (!replyText.trim() || !selected) return;
-    const text = replyText.trim();
-    const { error } = await supabase
-      .from("complaints")
-      .update({ admin_reply: text, status: "in progress" })
-      .eq("id", selected.id);
-    if (error) {
-      console.error("sendReply failed:", error);
-      alert("Couldn't send the reply: " + error.message);
-      return;
-    }
-    setComplaints(prev => prev.map(c => c.id === selected.id ? { ...c, status: "in progress", adminReply: text } : c));
-    setSelected(s => s ? { ...s, status: "in progress", adminReply: text } : s);
-    setReplyText("");
-    setSentConfirm(true);
-    setTimeout(() => setSentConfirm(false), 2500);
-  };
-
+  if (!replyText.trim() || !selected) return;
+  const text = replyText.trim();
+  const { data, error } = await supabase
+    .from("complaints")
+    .update({ admin_reply: text, status: "in progress" })
+    .eq("id", selected.id)
+    .select("id");
+  if (error || !data || data.length === 0) {
+    console.error("sendReply failed:", error);
+    alert("Couldn't save the reply: " + (error?.message || "blocked by a database permission rule"));
+    return;
+  }
+  setComplaints(prev => prev.map(c => c.id === selected.id ? { ...c, status: "in progress", adminReply: text } : c));
+  setSelected(s => s ? { ...s, status: "in progress", adminReply: text } : s);
+  setReplyText("");
+  setSentConfirm(true);
+  setTimeout(() => setSentConfirm(false), 2500);
+};
+  
   const markResolved = async () => {
     if (!selected) return;
     await supabase.from("complaints").update({ status: "resolved", resolved_at: new Date().toISOString() }).eq("id", selected.id);
