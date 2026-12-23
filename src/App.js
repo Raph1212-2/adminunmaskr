@@ -1645,6 +1645,7 @@ const Complaints = () => {
       email: profileById[c.user_id]?.email || null,
       subject: c.subject,
       msg: c.message,
+      adminReply: c.admin_reply || "",
       status: c.status,
       priority: c.priority,
       time: timeAgo(c.created_at),
@@ -1690,24 +1691,28 @@ const Complaints = () => {
     setReplyText(`We've added ₦${Number(refundAmount).toLocaleString()} to your Unmaskr wallet — it should reflect immediately. We're sorry for the inconvenience and appreciate your patience.`);
   };
 
+  // Saves the reply into complaints.admin_reply. The database trigger then
+  // creates the user's bell notification, and the notify-email function emails
+  // them with your reply text. (The old send-email call is gone on purpose,
+  // otherwise the user would get two emails for every reply.)
   const sendReply = async () => {
-  if (!replyText.trim() || !selected) return;
-  const text = replyText.trim();
-  const { error } = await supabase
-    .from("complaints")
-    .update({ admin_reply: text, status: "in progress" })
-    .eq("id", selected.id);
-  if (error) {
-    console.error("sendReply failed:", error);
-    alert("Couldn't send the reply: " + error.message);
-    return;
-  }
-  setComplaints(prev => prev.map(c => c.id === selected.id ? { ...c, status: "in progress", adminReply: text } : c));
-  setSelected(s => s ? { ...s, status: "in progress", adminReply: text } : s);
-  setReplyText("");
-  setSentConfirm(true);
-  setTimeout(() => setSentConfirm(false), 2500);
-};
+    if (!replyText.trim() || !selected) return;
+    const text = replyText.trim();
+    const { error } = await supabase
+      .from("complaints")
+      .update({ admin_reply: text, status: "in progress" })
+      .eq("id", selected.id);
+    if (error) {
+      console.error("sendReply failed:", error);
+      alert("Couldn't send the reply: " + error.message);
+      return;
+    }
+    setComplaints(prev => prev.map(c => c.id === selected.id ? { ...c, status: "in progress", adminReply: text } : c));
+    setSelected(s => s ? { ...s, status: "in progress", adminReply: text } : s);
+    setReplyText("");
+    setSentConfirm(true);
+    setTimeout(() => setSentConfirm(false), 2500);
+  };
 
   const markResolved = async () => {
     if (!selected) return;
@@ -1820,6 +1825,13 @@ const Complaints = () => {
               <p style={{ color:"rgba(255,255,255,0.7)", fontSize:"0.88rem", lineHeight:1.7 }}>{selected.msg}</p>
             </div>
 
+            {selected.adminReply && (
+              <div style={{ background:"rgba(255,92,58,0.06)", border:"1px solid rgba(255,92,58,0.15)", borderRadius:12, padding:"14px", marginBottom:20 }}>
+                <p style={{ color:"#ff5c3a", fontSize:"0.78rem", fontWeight:600, textTransform:"uppercase", letterSpacing:"0.06em", marginBottom:8 }}>Your last reply</p>
+                <p style={{ color:"rgba(255,255,255,0.7)", fontSize:"0.86rem", lineHeight:1.7, whiteSpace:"pre-wrap" }}>{selected.adminReply}</p>
+              </div>
+            )}
+
             <div style={{ background:"rgba(168,85,247,0.06)", border:"1px solid rgba(168,85,247,0.15)", borderRadius:12, padding:"14px", marginBottom:20 }}>
               <p style={{ color:"#a855f7", fontSize:"0.78rem", fontWeight:600, textTransform:"uppercase", letterSpacing:"0.06em", marginBottom:10 }}>This user's recent transactions</p>
               {loadingTxns && <p style={{ color:"rgba(255,255,255,0.3)", fontSize:"0.8rem" }}>Loading...</p>}
@@ -1914,13 +1926,13 @@ const Complaints = () => {
               </div>
               <p style={{ color:"rgba(255,255,255,0.4)", fontSize:"0.78rem", marginBottom:8, textTransform:"uppercase", letterSpacing:"0.06em" }}>Reply</p>
               <textarea rows={4} placeholder="Type your response, or click a ready-made reply above..." value={replyText} onChange={e=>setReplyText(e.target.value)} style={{ width:"100%", padding:"12px 14px", borderRadius:10, border:"1px solid rgba(255,255,255,0.1)", background:"rgba(255,255,255,0.06)", color:"white", resize:"none", fontSize:"0.88rem", fontFamily:"'DM Sans',sans-serif", outline:"none" }}/>
-              <p style={{ color:"rgba(255,255,255,0.3)", fontSize:"0.72rem", marginTop:6 }}>Sends a real email to {selected.email || "the user (no email on file)"}.</p>
+              <p style={{ color:"rgba(255,255,255,0.3)", fontSize:"0.72rem", marginTop:6 }}>The user gets a bell alert and an email at {selected.email || "(no email on file)"}.</p>
             </div>
             <div style={{ display:"flex", gap:8 }}>
               <button onClick={sendReply} disabled={!replyText.trim()} style={{ flex:1, padding:"10px", borderRadius:10, border:"none", background:replyText.trim()?"#ff5c3a":"#333", color:"white", cursor:replyText.trim()?"pointer":"not-allowed", fontSize:"0.85rem", fontWeight:600 }}>Send reply</button>
               <button onClick={markResolved} style={{ flex:1, padding:"10px", borderRadius:10, border:"1px solid rgba(34,197,94,0.3)", background:"rgba(34,197,94,0.1)", color:"#22c55e", cursor:"pointer", fontSize:"0.85rem", fontWeight:600 }}>Mark resolved</button>
             </div>
-            {sentConfirm && <p style={{ textAlign:"center", marginTop:10, color:"#22c55e", fontSize:"0.82rem", display:"flex", alignItems:"center", justifyContent:"center", gap:6 }}><Icons.check s={14} c="#22c55e"/>Reply emailed to {selected.user}</p>}
+            {sentConfirm && <p style={{ textAlign:"center", marginTop:10, color:"#22c55e", fontSize:"0.82rem", display:"flex", alignItems:"center", justifyContent:"center", gap:6 }}><Icons.check s={14} c="#22c55e"/>Reply sent to {selected.user}</p>}
             {resolvedConfirm && <p style={{ textAlign:"center", marginTop:10, color:"#22c55e", fontSize:"0.82rem", display:"flex", alignItems:"center", justifyContent:"center", gap:6 }}><Icons.check s={14} c="#22c55e"/>Marked as resolved</p>}
           </Card>
         )}
