@@ -840,6 +840,7 @@ const Users = () => {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [newToday, setNewToday] = useState(0);
+  const [statsWarn, setStatsWarn] = useState("");
 
   useEffect(() => { fetchUsers(); }, []);
 
@@ -852,40 +853,24 @@ const Users = () => {
 
     if (error || !profilesData) { setLoading(false); return; }
 
-    const enriched = await Promise.all(profilesData.map(async (u) => {
-      const { count: messageCount } = await supabase
-        .from("messages")
-        .select("id", { count: "exact", head: true })
-        .eq("recipient_id", u.id);
+    const { data: statRows, error: statErr } = await supabase.rpc("admin_user_stats");
+    if (statErr) { console.error("admin_user_stats failed:", statErr); setStatsWarn("Message and money totals are unavailable. Run the latest SQL update in Supabase."); }
+    else setStatsWarn("");
+    const statById = Object.fromEntries((statRows || []).map(r => [r.user_id, r]));
 
-      const { data: spentRows } = await supabase
-        .from("transactions")
-        .select("amount")
-        .eq("user_id", u.id)
-        .eq("type", "hint_purchase")
-        .eq("status", "completed");
-
-      const { data: earnedRows } = await supabase
-        .from("transactions")
-        .select("amount")
-        .eq("user_id", u.id)
-        .eq("type", "hint_earning")
-        .eq("status", "completed");
-
-      const spent = (spentRows || []).reduce((s, r) => s + Number(r.amount), 0);
-      const earned = (earnedRows || []).reduce((s, r) => s + Number(r.amount), 0);
-
+    const enriched = profilesData.map((u) => {
+      const st = statById[u.id] || {};
       return {
         id: u.id,
         name: u.name || u.username || "Unnamed",
         username: u.username || "",
         joined: new Date(u.created_at).toLocaleDateString("en-NG", { month:"short", day:"numeric", year:"numeric" }),
-        messages: messageCount || 0,
-        spent: `₦${spent.toLocaleString()}`,
-        earned: `₦${earned.toLocaleString()}`,
+        messages: Number(st.message_count || 0),
+        spent: `₦${Number(st.spent_total || 0).toLocaleString()}`,
+        earned: `₦${Number(st.earned_total || 0).toLocaleString()}`,
         status: u.status || "active",
       };
-    }));
+    });
 
     setUsers(enriched);
     const startOfToday = new Date(); startOfToday.setHours(0,0,0,0);
@@ -915,6 +900,7 @@ const Users = () => {
         <StatCard icon={<Icons.ban s={20} c="#ef4444"/>} label="Suspended" value={String(suspendedCount)} color="#ef4444"/>
       </div>
 
+      {statsWarn && <p style={{ color:"#ffcd3c", fontSize:"0.8rem", marginBottom:14 }}>{statsWarn}</p>}
       <Card>
         <div style={{ display:"flex", gap:12, marginBottom:20, flexWrap:"wrap" }}>
           <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search users..." style={{ flex:1, minWidth:180, padding:"10px 16px", borderRadius:10, border:"1px solid rgba(255,255,255,0.1)", background:"rgba(255,255,255,0.06)", color:"white", outline:"none", fontSize:"0.88rem", fontFamily:"'DM Sans',sans-serif" }}/>
