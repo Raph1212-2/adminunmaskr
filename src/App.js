@@ -1,11 +1,6 @@
 import React, { useState, useEffect } from "react";
-// Adjust this path to wherever your supabaseClient.js actually lives in the project
 import { supabase } from "./supabaseClient";
 import { BarChart as RBarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RTooltip, ResponsiveContainer, LineChart, Line } from "recharts";
-// Logo concept 9 ("layers peeling back") — same mark as the main site. The
-// admin dashboard is always dark, so this only ever needs the white-on-dark
-// treatment: back/middle layers in white at two opacity levels, front layer
-// solid brand orange.
 const LogoMaskImg = ({ size=24, style={} }) => (
   <svg height={size} width={size} viewBox="0 0 100 100" role="img" aria-label="Unmaskr" style={{ display:"block", flexShrink:0, ...style }}>
     <rect x="8" y="8" width="60" height="60" rx="16" fill="#ffffff" opacity="0.32"/>
@@ -20,7 +15,6 @@ const LogoFullImg = ({ height=24, style={} }) => (
   </div>
 );
 
-// ─── STYLES ──────────────────────────────────────────────────────────────────
 const GlobalStyles = () => (
   <style>{`
     @import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500;600&display=swap');
@@ -64,7 +58,6 @@ const GlobalStyles = () => (
   `}</style>
 );
 
-// ─── SHARED ───────────────────────────────────────────────────────────────────
 const MaskIcon = ({ size=24, color="currentColor" }) => (
   <svg width={size} height={size} viewBox="0 0 130 105" fill={color}>
     <path d="M65 5 C35 5 10 22 10 46 C10 63 22 77 40 83 C38 91 30 99 20 103 C33 100 48 93 57 85 C59 86 62 86 65 86 C95 86 120 68 120 46 C120 22 95 5 65 5 Z"/>
@@ -74,7 +67,6 @@ const MaskIcon = ({ size=24, color="currentColor" }) => (
   </svg>
 );
 
-// ─── ICONS (real SVGs, matching the main site — no emoji) ─────────────────────
 const Ic = ({ d, s=18, c="currentColor", sw=1.8 }) => (
   <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round">
     {Array.isArray(d) ? d.map((p,i)=><path key={i} d={p}/>) : <path d={d}/>}
@@ -138,7 +130,6 @@ const StatCard = ({ icon, label, value, change, positive=true, color="#ff5c3a" }
   </Card>
 );
 
-// ─── HELPERS ──────────────────────────────────────────────────────────────────
 const timeAgo = (isoString) => {
   if (!isoString) return "";
   const diffMs = Date.now() - new Date(isoString).getTime();
@@ -151,20 +142,15 @@ const timeAgo = (isoString) => {
   return `${days}d ago`;
 };
 
-// Exact date+time, for matching a report against your Paystack dashboard —
-// timeAgo() alone ("2h ago") isn't precise enough to look up a transaction by.
 const exactTime = (isoString) => {
   if (!isoString) return "";
   return new Date(isoString).toLocaleString("en-NG", { day:"numeric", month:"short", year:"numeric", hour:"numeric", minute:"2-digit" });
 };
 
-// The last 7 days as real dates (oldest first, ending today), so every chart bar is
-// labelled with the weekday it actually belongs to — not a fixed Mon..Sun list.
 const lastSevenDays = () => [...Array(7)].map((_,i) => { const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() - (6-i)); return d; });
 const weekdayLabel = (d) => d.toLocaleDateString("en-NG", { weekday:"short" });
 const naira = (n) => `₦${Number(n||0).toLocaleString("en-NG", { maximumFractionDigits:2 })}`;
 
-// ─── MINI BAR CHART ───────────────────────────────────────────────────────────
 const BarChart = ({ data, labels, color="#ff5c3a", height=80 }) => {
   const max = Math.max(1, ...data);
   return (
@@ -178,7 +164,6 @@ const BarChart = ({ data, labels, color="#ff5c3a", height=80 }) => {
     </div>
   );
 };
-// ─── LOGIN ────────────────────────────────────────────────────────────────────
 const AdminLogin = ({ onLogin }) => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -288,7 +273,6 @@ const AdminLogin = ({ onLogin }) => {
   );
 };
 
-// ─── SIDEBAR ──────────────────────────────────────────────────────────────────
 const Sidebar = ({ active, setActive, collapsed, setCollapsed }) => {
   const items = [
     { key:"overview",     icon:<Icons.chart s={16}/>, label:"Overview" },
@@ -344,7 +328,6 @@ const Sidebar = ({ active, setActive, collapsed, setCollapsed }) => {
     </div>
   );
 };
-// ─── OVERVIEW ─────────────────────────────────────────────────────────────────
 const Overview = () => {
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState({ totalUsers:0, totalMessages:0, hintsSold:0, pendingWithdrawals:0, messagesToday:0, hintsToday:0, signupsToday:0 });
@@ -378,7 +361,6 @@ const Overview = () => {
       supabase.from("messages").select("id", { count:"exact", head:true }),
       supabase.from("transactions").select("amount, created_at").eq("type","hint_purchase").eq("status","completed"),
       supabase.from("transactions").select("amount").eq("type","withdrawal").eq("status","pending"),
-      // ALL sign-ups from the last 7 days (the old version only looked at the latest 5)
       supabase.from("profiles").select("created_at").gte("created_at", days[0].toISOString()),
       supabase.from("profiles").select("id", { count:"exact", head:true }).gte("created_at", startOfToday.toISOString()),
       supabase.from("messages").select("id", { count:"exact", head:true }).gte("created_at", startOfToday.toISOString()),
@@ -484,7 +466,6 @@ const Overview = () => {
     </div>
   );
 };
-// ─── REVENUE ──────────────────────────────────────────────────────────────────
 const Revenue = () => {
   const [range, setRange] = useState("monthly");
   const [loading, setLoading] = useState(true);
@@ -526,15 +507,6 @@ const Revenue = () => {
     setLoading(false);
   };
 
-  // NOTE: hint purchases are the ONLY source of platform revenue. Quiz Clash
-  // is entirely free to play — no stakes, no pot, no money moves through it at
-  // all — so it never appears anywhere in these revenue figures.
-  //
-  // Your real cut of a hint sale depends on whether the sender actually got
-  // paid their 50% — tagged on the transaction as `reference`. No sender
-  // match (no account, or no email given) means you kept the full 100%, not
-  // 50%. Older rows from before this fix have no tag at all; those fall back
-  // to the old 50% assumption since there's no way to know after the fact.
   const hintProfit = (t) => t.sender_paid === false ? Number(t.amount) : Number(t.amount) * 0.5;
   const hintTotal = hintTx.reduce((s,t)=>s+Number(t.amount),0);
   const profit = hintTx.reduce((s,t)=>s+hintProfit(t),0);
@@ -569,7 +541,6 @@ const Revenue = () => {
       const data = years.map(y=>hintTx.filter(t=>new Date(t.created_at).getFullYear()===y).reduce((s,t)=>s+hintProfit(t),0));
       return { data, labels: years.map(String) };
     }
-    // weekly: the last 8 weeks, each labelled with the date the week starts
     const starts = [...Array(8)].map((_,i)=>{ const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-(7-i)*7+1); return d; });
     const data = starts.map((start)=>{
       const end = new Date(start); end.setDate(end.getDate()+7);
@@ -680,7 +651,6 @@ const Revenue = () => {
   );
 };
 
-// ─── PROFIT SWEEP LOG ─────────────────────────────────────────────────────────
 const ProfitSweepLog = ({ totalProfit }) => {
   const [sweeps, setSweeps] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -747,9 +717,6 @@ const ProfitSweepLog = ({ totalProfit }) => {
     </Card>
   );
 };
-// ─── WALLET MONEY ─────────────────────────────────────────────────────────────
-// Where all the money stands: what users hold, what has gone out, and a safety check
-// so you never pay out more than your Bachs balance can cover.
 const Money = () => {
   const [s, setS] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -767,7 +734,7 @@ const Money = () => {
 
   const walletTotal = Number(s?.wallet_total || 0);
   const pending = Number(s?.withdrawals_pending || 0);
-  const owed = walletTotal + pending;                       // what you owe users right now
+  const owed = walletTotal + pending;
   const hintsKept = Number(s?.hints_spent || 0) - Number(s?.hints_earned || 0);
   const bachsNum = Number(bachs);
   const cushion = bachs !== "" && !isNaN(bachsNum) ? bachsNum - owed : null;
@@ -833,7 +800,6 @@ const Money = () => {
     </div>
   );
 };
-// ─── USERS ────────────────────────────────────────────────────────────────────
 const Users = () => {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
@@ -959,7 +925,6 @@ const Users = () => {
   );
 };
 
-// ─── MESSAGES ─────────────────────────────────────────────────────────────────
 const Messages = () => {
   const [msgs, setMsgs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -1045,7 +1010,6 @@ const Messages = () => {
   );
 };
 
-// ─── HINTS ────────────────────────────────────────────────────────────────────
 const Hints = () => {
   const [loading, setLoading] = useState(true);
   const [totalSold, setTotalSold] = useState(0);
@@ -1060,22 +1024,15 @@ const Hints = () => {
     setLoading(true);
     const [{ data }, { data: earnings }] = await Promise.all([
       supabase.from("transactions").select("amount, created_at, sender_paid").eq("type", "hint_purchase").eq("status", "completed"),
-      // "Paid to users" is now the REAL total of what senders actually
-      // received, not an assumed 50% — see hint_earning, created only when
-      // a sender's account was actually found and credited.
       supabase.from("transactions").select("amount").eq("type", "hint_earning").eq("status", "completed"),
     ]);
 
     const rows = data || [];
     setTotalSold(rows.length);
     setTotalRevenue(rows.reduce((s,t)=>s+Number(t.amount),0));
-    // Your real cut per sale: 100% when no sender account was found to pay
-    // (tagged "sender_unpaid"), 50% otherwise — same logic as Revenue.
-    // Rows from before this tagging existed fall back to the old 50% assumption.
     setUnmaskrShare(rows.reduce((s,t)=>s+(t.sender_paid===false?Number(t.amount):Number(t.amount)*0.5),0));
     setPaidToUsers((earnings||[]).reduce((s,t)=>s+Number(t.amount),0));
 
-    // Each bar is labelled with the weekday it really is
     setWeekData(lastSevenDays().map(d => ({
       day: weekdayLabel(d),
       hints: rows.filter(t=>new Date(t.created_at).toDateString()===d.toDateString()).length,
@@ -1113,7 +1070,6 @@ const Hints = () => {
     </div>
   );
 };
-// ─── GAMES ────────────────────────────────────────────────────────────────────
 const GamesAdmin = () => {
   const [loading, setLoading] = useState(true);
   const [sessions, setSessions] = useState([]);
@@ -1139,12 +1095,9 @@ const GamesAdmin = () => {
 
   const finished = sessions.filter(s => s.status === "finished");
   const mysteryFinished = finished.filter(s => s.game_type === "mystery_lobby");
-  // NOTE: game_type is still "stake_win" in the database — renaming a column/value
-  // isn't needed for the product rename, since this is purely an internal label.
   const quizFinished = finished.filter(s => s.game_type === "stake_win");
   const totalPlayed = mysteryFinished.length + quizFinished.length;
 
-  // Each bar is labelled with the weekday it really is
   const dayList = lastSevenDays();
   const days = dayList.map(weekdayLabel);
   const buckets = dayList.map(d => d.toDateString());
@@ -1199,12 +1152,6 @@ const GamesAdmin = () => {
     </div>
   );
 };
-// ─── DEPOSITS ─────────────────────────────────────────────────────────────────
-// Confirming a deposit now goes through admin_confirm_deposit() in the database
-// (see wallet-security.sql) instead of a raw read-then-write from the browser.
-// That function checks the caller is actually an admin, checks the deposit is
-// still pending (so double-tapping Confirm can't double-credit the wallet), and
-// credits the wallet as one atomic step — all inside the database itself.
 const Deposits = () => {
   const [tab, setTab] = useState("pending");
   const [pending, setPending] = useState([]);
@@ -1357,11 +1304,6 @@ const Deposits = () => {
   );
 };
 
-// ─── WITHDRAWALS ──────────────────────────────────────────────────────────────
-// "Pay" now sends the money through Bachs (the rapid-endpoint function): it checks the
-// name the BANK holds against the user's Unmaskr name, sends the payout, waits for Bachs
-// to confirm, and moves the withdrawal to Completed by itself. A payout that Bachs is
-// still reviewing shows "Processing at Bachs" and is re-checked automatically.
 const Withdrawals = () => {
   const [tab, setTab] = useState("pending");
   const [pending, setPending] = useState([]);
@@ -1372,7 +1314,6 @@ const Withdrawals = () => {
 
   useEffect(() => { fetchWithdrawals(); }, []);
 
-  // After a refresh, payouts still with Bachs are marked and keep being checked
   useEffect(() => {
     if (loading) return;
     supabase.from("withdrawal_details").select("txn_id,state").eq("state","processing").then(({ data }) => {
@@ -1434,7 +1375,6 @@ const Withdrawals = () => {
     setCompleted(c => [{ ...w, status:"completed", date:"Just now" }, ...c]);
   };
 
-  // Old manual path: you already sent the money yourself, so just mark it paid.
   const markPaidManually = async (w) => {
     const { error } = await supabase.rpc("admin_pay_withdrawal", { p_transaction_id: w.id });
     if (error) {
@@ -1450,8 +1390,6 @@ const Withdrawals = () => {
     try { return await error.context.json(); } catch (e) { return { error:"request_failed", message:"Couldn't reach the payout service." }; }
   };
 
-  // Checks a payout that Bachs is still processing, every 15 seconds, and finishes it
-  // by itself when Bachs confirms. Keeps working while this page stays open.
   const watchPayout = (w, tries=0) => {
     if (tries >= 40) return;
     setTimeout(async () => {
@@ -1467,7 +1405,6 @@ const Withdrawals = () => {
     setPayingId(w.id);
     setActionError("");
 
-    // Airtime withdrawals are still paid by hand
     if (w.bank === "Airtime") {
       if (window.confirm("Airtime is paid by hand. Have you already sent it? Tap OK to mark it as paid.")) await markPaidManually(w);
       setPayingId(null);
@@ -1476,14 +1413,12 @@ const Withdrawals = () => {
 
     let r = await callPay(w, false);
 
-    // The name the bank holds doesn't match the Unmaskr profile name — you decide
     if (r.error === "name_mismatch") {
       const ok = window.confirm(`Names don't match.\n\nBank says: ${r.account_name || "(unknown)"}\nUnmaskr profile: ${r.profile_name || "(none)"}\n\nPay anyway? Cancel keeps it pending so you can reject it.`);
       if (!ok) { setPayingId(null); setActionError("Not paid — the account name didn't match. You can Reject it to refund the user."); return; }
       r = await callPay(w, true);
     }
 
-    // Older requests (or any without a saved bank code) can't be automated
     if (r.error === "no_bank_code") {
       if (window.confirm("This request has no bank code, so it can't be paid automatically. If you've already sent the money yourself, tap OK to mark it paid.")) await markPaidManually(w);
       setPayingId(null);
@@ -1498,8 +1433,6 @@ const Withdrawals = () => {
       setPending(p => p.filter(x => x.id !== w.id));
       setActionError(r.message || "The payout failed and the money went back to the user's wallet.");
     } else {
-      // Still with Bachs (this happens on a user's very first payout, which Bachs reviews).
-      // It stays in Pending, marked "Processing at Bachs", and finishes by itself.
       setPending(p => p.map(x => x.id === w.id ? { ...x, processing:true } : x));
       setActionError("Sent to Bachs — it's still processing. This page checks automatically and moves it to Completed when Bachs confirms. Keep this page open.");
       watchPayout(w, 0);
@@ -1574,7 +1507,6 @@ const Withdrawals = () => {
     </div>
   );
 };
-// ─── COMPLAINTS ───────────────────────────────────────────────────────────────
 const CANNED_REPLIES = [
   { label:"Fixed — our fault", text:"Hi, thank you for bringing this to our attention. After reviewing your account, we can confirm this was an error on our end and it has now been fixed. We're sorry for the inconvenience caused." },
   { label:"Refunded", text:"We've refunded the amount to your Unmaskr wallet — it should reflect immediately. We're sorry for the inconvenience and appreciate your patience." },
@@ -1601,9 +1533,6 @@ const Complaints = () => {
   const [foundMessages, setFoundMessages] = useState(null);
   const [actionDone, setActionDone] = useState({});
 
-  // This user's own transaction history — what you need to actually trace a
-  // money complaint (did a payment really fail? was a hint charged twice?)
-  // instead of just taking their word for it before refunding.
   const [userTxns, setUserTxns] = useState(null);
   const [loadingTxns, setLoadingTxns] = useState(false);
 
@@ -1625,8 +1554,6 @@ const Complaints = () => {
       id: c.id,
       userId: c.user_id,
       user: `@${profileById[c.user_id]?.username || "unknown"}`,
-      // Full name + exact timestamp, so you can match a report against your
-      // Bachs dashboard by who-and-when rather than just a username.
       fullName: profileById[c.user_id]?.name || "Unknown",
       email: profileById[c.user_id]?.email || null,
       subject: c.subject,
@@ -1665,9 +1592,6 @@ const Complaints = () => {
     setLoadingTxns(false);
   };
 
-  // Runs through admin_refund_user() in the database — checks the caller is
-  // actually an admin, then credits the wallet as one atomic step. No more
-  // raw read-then-write against the wallets table from the browser.
   const applyRefund = async () => {
     if (!refundAmount || !selected) return;
     setRefundError("");
@@ -1677,10 +1601,6 @@ const Complaints = () => {
     setReplyText(`We've added ₦${Number(refundAmount).toLocaleString()} to your Unmaskr wallet — it should reflect immediately. We're sorry for the inconvenience and appreciate your patience.`);
   };
 
-  // Saves the reply into complaints.admin_reply. The database trigger then
-  // creates the user's bell notification, and the notify-email function emails
-  // them with your reply text. (The old send-email call is gone on purpose,
-  // otherwise the user would get two emails for every reply.)
   const sendReply = async () => {
     if (!replyText.trim() || !selected) return;
     const text = replyText.trim();
@@ -1804,8 +1724,6 @@ const Complaints = () => {
               <Badge text={selected.status} color={statusColor[selected.status]}/>
             </div>
             <p style={{ color:"white", fontSize:"0.92rem", fontWeight:600, marginBottom:8 }}>{selected.subject}</p>
-            {/* Full name + exact date/time — what you need to look this person's
-                payment up in Bachs, not just a relative "2h ago". */}
             <p style={{ color:"rgba(255,255,255,0.4)", fontSize:"0.82rem", marginBottom:4 }}>From: {selected.fullName} ({selected.user})</p>
             <p style={{ color:"rgba(255,255,255,0.4)", fontSize:"0.82rem", marginBottom:4 }}>Filed: {selected.exactTime}</p>
             <div style={{ background:"rgba(255,255,255,0.04)", borderRadius:12, padding:"16px", marginTop:16, marginBottom:20 }}>
@@ -1927,7 +1845,6 @@ const Complaints = () => {
     </div>
   );
 };
-// ─── PUSH NOTIFICATIONS ───────────────────────────────────────────────────────
 const AUDIENCE_LABELS = { all:"All users", active:"Active", new:"New today", "18+":"18+", has_messages:"Has messages" };
 
 const PushNotifications = () => {
@@ -2052,7 +1969,6 @@ const PushNotifications = () => {
     </div>
   );
 };
-// ─── SETTINGS ─────────────────────────────────────────────────────────────────
 const AdminSettings = ({ onLogout, adminEmail }) => {
   const [settings, setSettings] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -2076,9 +1992,6 @@ const AdminSettings = ({ onLogout, adminEmail }) => {
     setSaving(null);
   };
 
-  // NOTE: the underlying field is still named stake_win_frozen in the database —
-  // renaming a column isn't needed just to rename the product on-screen, so the
-  // label below is the only thing that changed.
   const toggleRows = [
     { key:"maintenance_mode", label:"Maintenance mode", desc:"Temporarily disable the app for all users" },
     { key:"new_signups_enabled", label:"New signups", desc:"Allow new users to register" },
@@ -2239,7 +2152,6 @@ const AdminMfaCard = () => {
   );
 };
 
-// ─── MAIN APP ─────────────────────────────────────────────────────────────────
 export default function AdminApp() {
   const [loggedIn, setLoggedIn] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
